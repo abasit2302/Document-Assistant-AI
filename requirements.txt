@@ -1,0 +1,7 @@
+streamlit==1.69.0
+groq==1.7.0
+sentence-transformers==6.3.0
+faiss-cpu==1.16.1
+pypdf==7.4.2
+python-docx==1.2.0
+gdown==7.0.1
