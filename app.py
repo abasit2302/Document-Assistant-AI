@@ -16,7 +16,7 @@ from sentence_transformers import SentenceTransformer
 
 SUPPORTED = ("pdf", "docx", "txt", "md")
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+GROQ_MODEL = "openai/gpt-oss-120b"
 NOT_FOUND = "The information is not available in the provided documents."
 STOP_WORDS = set(
     "a an and are as at be by can do does for from how in is it its of on or "
@@ -176,7 +176,7 @@ def source_label(item):
     return f"{item['filename']}{page}"
 
 
-def ask_groq(question, sources, model, api_key):
+def ask_groq(question, sources, api_key):
     context = "\n\n".join(f"[{source_label(s)}]\n{s['text']}" for s in sources)
     system = (
         "Answer using ONLY the context provided. Do not use outside knowledge. "
@@ -184,7 +184,7 @@ def ask_groq(question, sources, model, api_key):
         f"If the answer is not in the context, reply exactly: {NOT_FOUND}"
     )
     response = Groq(api_key=api_key).chat.completions.create(
-        model=model,
+        model=GROQ_MODEL,
         messages=[
             {"role": "system", "content": system},
             {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"},
@@ -241,7 +241,6 @@ with st.sidebar:
         if st.button("Remove Drive files"):
             st.session_state.drive_files = []
             st.rerun()
-    model_name = st.selectbox("Groq model", GROQ_MODELS)
 
 files = tuple([(f.name, f.getvalue()) for f in uploads or []]
               + st.session_state.drive_files)
@@ -302,10 +301,11 @@ if asked:
         try:
             with st.spinner("Searching and answering..."):
                 sources = hybrid_search(question, state.chunks, state.index)
-                answer = ask_groq(question, sources, model_name, api_key)
+                answer = ask_groq(question, sources, api_key)
             state.result = (question, answer, sources)
         except Exception as error:
-            st.error(f"Could not get an answer: {error}")
+            print(f"Answer error: {error}")  # details stay in the server log
+            st.error("Could not get an answer. Please try again shortly.")
 
 if state.result:
     asked_question, answer, sources = state.result
